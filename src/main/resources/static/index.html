@@ -7,31 +7,70 @@
         :root {
             color-scheme: light dark;
             font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            --bg-image: url('assets/hero/placeholder-cover.jpg');
+            --bg-overlay: rgba(255, 255, 255, 0.72);
+            --text-color: #1f2933;
+            --surface-color: rgba(255, 255, 255, 0.88);
         }
         * {
             box-sizing: border-box;
         }
         body {
             margin: 0;
-            background: #f5f5f7;
-            color: #1f2933;
+            min-height: 100vh;
+            color: var(--text-color);
+            position: relative;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: var(--bg-image), radial-gradient(circle at 20% 20%, #f1f5f9, #e2e8f0);
+            background-size: cover;
+            background-position: center;
+            filter: saturate(1.1);
+            z-index: -2;
+        }
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: var(--bg-overlay);
+            backdrop-filter: blur(22px);
+            z-index: -1;
         }
         header {
-            background: #ffffffcc;
-            backdrop-filter: blur(16px);
-            border-bottom: 1px solid #e5e7eb;
-            padding: 24px 16px;
+            padding: 48px 16px 32px;
         }
-        header h1 {
+        .hero {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 24px 28px;
+            background: var(--surface-color);
+            border-radius: 28px;
+            border: 1px solid rgba(226, 232, 240, 0.75);
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+            display: grid;
+            gap: 16px;
+        }
+        .hero h1 {
             margin: 0 0 8px;
             font-size: 1.75rem;
             font-weight: 600;
         }
-        header p {
+        .hero p {
             margin: 0;
             max-width: 720px;
             line-height: 1.5;
             color: #52606d;
+        }
+        .hero .note {
+            font-size: 0.85rem;
+            color: #556987;
+            padding: 12px 16px;
+            border-radius: 16px;
+            background: rgba(148, 163, 184, 0.18);
+            border: 1px dashed rgba(100, 116, 139, 0.3);
         }
         main {
             max-width: 1080px;
@@ -41,11 +80,12 @@
             gap: 16px;
         }
         details.card {
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            padding: 16px 20px 20px;
-            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.04);
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(226, 232, 240, 0.85);
+            border-radius: 18px;
+            padding: 18px 22px 22px;
+            box-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+            backdrop-filter: blur(18px);
         }
         details.card summary {
             font-size: 1.1rem;
@@ -81,10 +121,11 @@
         form {
             display: grid;
             gap: 12px;
-            padding: 12px;
-            border: 1px solid #edf1f7;
-            border-radius: 10px;
-            background: #f9fafc;
+            padding: 16px;
+            border: 1px solid rgba(221, 232, 255, 0.75);
+            border-radius: 14px;
+            background: rgba(248, 250, 255, 0.85);
+            backdrop-filter: blur(12px);
         }
         form header {
             border: 0;
@@ -174,9 +215,17 @@
 </head>
 <body>
 <header>
-    <h1>Панель керування турнірами</h1>
-    <p>Мінімалістична сторінка для тестування REST API: пройдіть авторизацію, а потім керуйте турнірами, командами, гравцями, матчами та участю.
-       Усі запити виконуються від імені поточного користувача.</p>
+    <div class="hero">
+        <div>
+            <h1>Панель керування турнірами</h1>
+            <p>Акуратний демонстраційний інтерфейс поверх вашого REST API. Спочатку виконайте авторизацію, далі тестуйте турніри,
+                команди, гравців, матчі та участі.</p>
+        </div>
+        <div class="note">
+            Щоб вставити власний фон, просто замініть значення <code>--bg-image</code> у блоці <code>:root</code> на шлях до вашого
+            макета. Наприклад: <code>--bg-image: url('assets/hero/roots-and-harvest.jpg');</code>
+        </div>
+    </div>
 </header>
 <main>
     <details class="card" open>
