@@ -32,6 +32,7 @@ public class SecurityConfig {
     http
       .csrf(csrf -> csrf.disable())
       .authorizeHttpRequests(auth -> auth
+        .requestMatchers("/", "/index.html", "/static/**", "/css/**", "/js/**", "/images/**").permitAll()
         .requestMatchers("/api/auth/**").permitAll()
         .requestMatchers("/api/tournaments/**").authenticated()
         .requestMatchers("/api/teams/**").authenticated()
