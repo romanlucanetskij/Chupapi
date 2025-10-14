@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Керування турнірами</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f4f6fb;
+            color: #1f2937;
+        }
+        header {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            color: #fff;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        header h1 {
+            margin: 0 0 0.5rem;
+            font-size: 2.2rem;
+        }
+        header p {
+            margin: 0 auto;
+            max-width: 800px;
+            line-height: 1.5;
+            font-size: 1rem;
+        }
+        main {
+            padding: 2rem;
+            display: grid;
+            gap: 2rem;
+        }
+        section {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 1.5rem;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+        }
+        h2 {
+            margin-top: 0;
+            font-size: 1.6rem;
+            color: #1d4ed8;
+        }
+        h3 {
+            margin-bottom: 0.5rem;
+            color: #0f172a;
+        }
+        form {
+            display: grid;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        label {
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            font-size: 0.95rem;
+            color: #334155;
+        }
+        input, select {
+            margin-top: 0.35rem;
+            padding: 0.55rem 0.75rem;
+            border: 1px solid #cbd5f5;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+        }
+        button {
+            background: linear-gradient(135deg, #2563eb, #4338ca);
+            color: #fff;
+            border: none;
+            padding: 0.7rem 1rem;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 18px rgba(37, 99, 235, 0.25);
+        }
+        button.secondary {
+            background: #0f172a;
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .output {
+            background: #0f172a;
+            color: #f8fafc;
+            border-radius: 12px;
+            padding: 1rem;
+            font-family: "JetBrains Mono", "Fira Code", monospace;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            min-height: 3rem;
+        }
+        .output.error {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .note {
+            margin-bottom: 1rem;
+            background: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            color: #1e3a8a;
+        }
+        @media (max-width: 960px) {
+            main {
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Панель керування турніром</h1>
+    <p>Пройдіть авторизацію, а потім використовуйте форми нижче для керування турнірами, командами, гравцями, матчами та участю. Усі запити виконуються через REST API бекенду.</p>
+</header>
+<main>
+    <section>
+        <h2>Аутентифікація</h2>
+        <div class="note">Спочатку зареєструйтесь або увійдіть. Після успішного логіну JWT-токен збережеться у cookie, і ви зможете виконувати інші запити.</div>
+        <h3>Реєстрація</h3>
+        <form id="register-form">
+            <label>Логін
+                <input name="username" required>
+            </label>
+            <label>Пароль
+                <input type="password" name="password" required>
+            </label>
+            <button type="submit">Зареєструватися</button>
+        </form>
+        <h3>Вхід</h3>
+        <form id="login-form">
+            <label>Логін
+                <input name="username" required>
+            </label>
+            <label>Пароль
+                <input type="password" name="password" required>
+            </label>
+            <button type="submit">Увійти</button>
+        </form>
+        <div class="actions">
+            <button id="logout-btn" class="secondary">Вийти</button>
+            <button id="whoami-btn" class="secondary">Перевірити авторизацію</button>
+        </div>
+        <pre id="auth-output" class="output"></pre>
+    </section>
+
+    <section>
+        <h2>Турніри</h2>
+        <h3>Додати турнір</h3>
+        <form id="create-tournament-form">
+            <label>Назва
+                <input name="name" required>
+            </label>
+            <label>Початок
+                <input type="date" name="startDate" required>
+            </label>
+            <label>Завершення
+                <input type="date" name="endDate" required>
+            </label>
+            <label>Локація
+                <input name="location" required>
+            </label>
+            <button type="submit">Створити</button>
+        </form>
+        <div class="actions">
+            <button id="get-tournaments-btn">Отримати всі турніри</button>
+            <button id="get-winners-btn" class="secondary">Отримати переможців</button>
+        </div>
+        <h3>Оновити турнір</h3>
+        <form id="update-tournament-form">
+            <label>ID турніру
+                <input name="id" type="number" min="1" required>
+            </label>
+            <label>Назва
+                <input name="name" required>
+            </label>
+            <label>Початок
+                <input type="date" name="startDate" required>
+            </label>
+            <label>Завершення
+                <input type="date" name="endDate" required>
+            </label>
+            <label>Локація
+                <input name="location" required>
+            </label>
+            <button type="submit">Оновити</button>
+        </form>
+        <h3>Видалити турнір</h3>
+        <form id="delete-tournament-form">
+            <label>ID турніру
+                <input name="id" type="number" min="1" required>
+            </label>
+            <button type="submit">Видалити</button>
+        </form>
+        <h3>Турнірна таблиця</h3>
+        <form id="standings-form">
+            <label>ID турніру
+                <input name="id" type="number" min="1" required>
+            </label>
+            <button type="submit">Показати турнірну таблицю</button>
+        </form>
+        <pre id="tournament-output" class="output"></pre>
+    </section>
+
+    <section>
+        <h2>Команди</h2>
+        <h3>Додати команду</h3>
+        <form id="create-team-form">
+            <label>Назва
+                <input name="name" required>
+            </label>
+            <label>Місто
+                <input name="city" required>
+            </label>
+            <button type="submit">Створити</button>
+        </form>
+        <div class="actions">
+            <button id="get-teams-btn">Отримати всі команди</button>
+        </div>
+        <h3>Оновити команду</h3>
+        <form id="update-team-form">
+            <label>ID команди
+                <input name="id" type="number" min="1" required>
+            </label>
+            <label>Назва
+                <input name="name" required>
+            </label>
+            <label>Місто
+                <input name="city" required>
+            </label>
+            <button type="submit">Оновити</button>
+        </form>
+        <h3>Видалити команду</h3>
+        <form id="delete-team-form">
+            <label>ID команди
+                <input name="id" type="number" min="1" required>
+            </label>
+            <button type="submit">Видалити</button>
+        </form>
+        <h3>Матчі команди</h3>
+        <form id="team-matches-form">
+            <label>ID команди
+                <input name="teamId" type="number" min="1" required>
+            </label>
+            <button type="submit">Показати матчі</button>
+        </form>
+        <pre id="team-output" class="output"></pre>
+    </section>
+
+    <section>
+        <h2>Гравці</h2>
+        <h3>Додати гравця</h3>
+        <form id="create-player-form">
+            <label>Ім'я
+                <input name="name" required>
+            </label>
+            <label>Дата народження
+                <input type="date" name="birthDate" required>
+            </label>
+            <label>Позиція
+                <input name="position" required>
+            </label>
+            <label>ID команди
+                <input name="teamId" type="number" min="1" required>
+            </label>
+            <button type="submit">Додати</button>
+        </form>
+        <h3>Гравці команди</h3>
+        <form id="players-by-team-form">
+            <label>ID команди
+                <input name="teamId" type="number" min="1" required>
+            </label>
+            <button type="submit">Показати гравців</button>
+        </form>
+        <h3>Оновити гравця</h3>
+        <form id="update-player-form">
+            <label>ID гравця
+                <input name="id" type="number" min="1" required>
+            </label>
+            <label>Ім'я
+                <input name="name" required>
+            </label>
+            <label>Дата народження
+                <input type="date" name="birthDate" required>
+            </label>
+            <label>Позиція
+                <input name="position" required>
+            </label>
+            <label>ID команди
+                <input name="teamId" type="number" min="1" required>
+            </label>
+            <button type="submit">Оновити</button>
+        </form>
+        <h3>Видалити гравця</h3>
+        <form id="delete-player-form">
+            <label>ID гравця
+                <input name="id" type="number" min="1" required>
+            </label>
+            <button type="submit">Видалити</button>
+        </form>
+        <h3>Статистика гравців</h3>
+        <form id="player-stats-form">
+            <label>ID команди
+                <input name="teamId" type="number" min="1" required>
+            </label>
+            <button type="submit">Отримати статистику</button>
+        </form>
+        <h3>Середній вік гравців</h3>
+        <form id="average-age-form">
+            <label>ID команди
+                <input name="teamId" type="number" min="1" required>
+            </label>
+            <button type="submit">Порахувати середній вік</button>
+        </form>
+        <pre id="player-output" class="output"></pre>
+    </section>
+
+    <section>
+        <h2>Матчі</h2>
+        <h3>Додати матч</h3>
+        <form id="create-match-form">
+            <label>ID турніру
+                <input name="tournamentId" type="number" min="1" required>
+            </label>
+            <label>ID команди A
+                <input name="teamAId" type="number" min="1" required>
+            </label>
+            <label>ID команди B
+                <input name="teamBId" type="number" min="1" required>
+            </label>
+            <label>Дата
+                <input type="date" name="date" required>
+            </label>
+            <label>Рахунок команди A
+                <input name="scoreA" type="number" min="0" required>
+            </label>
+            <label>Рахунок команди B
+                <input name="scoreB" type="number" min="0" required>
+            </label>
+            <button type="submit">Створити</button>
+        </form>
+        <h3>Матчі турніру</h3>
+        <form id="matches-by-tournament-form">
+            <label>ID турніру
+                <input name="tournamentId" type="number" min="1" required>
+            </label>
+            <button type="submit">Показати матчі</button>
+        </form>
+        <h3>Оновити матч</h3>
+        <form id="update-match-form">
+            <label>ID матчу
+                <input name="id" type="number" min="1" required>
+            </label>
+            <label>ID турніру
+                <input name="tournamentId" type="number" min="1" required>
+            </label>
+            <label>ID команди A
+                <input name="teamAId" type="number" min="1" required>
+            </label>
+            <label>ID команди B
+                <input name="teamBId" type="number" min="1" required>
+            </label>
+            <label>Дата
+                <input type="date" name="date" required>
+            </label>
+            <label>Рахунок команди A
+                <input name="scoreA" type="number" min="0" required>
+            </label>
+            <label>Рахунок команди B
+                <input name="scoreB" type="number" min="0" required>
+            </label>
+            <button type="submit">Оновити</button>
+        </form>
+        <h3>Видалити матч</h3>
+        <form id="delete-match-form">
+            <label>ID матчу
+                <input name="id" type="number" min="1" required>
+            </label>
+            <button type="submit">Видалити</button>
+        </form>
+        <h3>Розклад турніру</h3>
+        <form id="schedule-form">
+            <label>ID турніру
+                <input name="tournamentId" type="number" min="1" required>
+            </label>
+            <button type="submit">Показати розклад</button>
+        </form>
+        <pre id="match-output" class="output"></pre>
+    </section>
+
+    <section>
+        <h2>Участь у турнірах</h2>
+        <h3>Додати участь команди</h3>
+        <form id="create-participation-form">
+            <label>ID команди
+                <input name="teamId" type="number" min="1" required>
+            </label>
+            <label>ID турніру
+                <input name="tournamentId" type="number" min="1" required>
+            </label>
+            <button type="submit">Додати</button>
+        </form>
+        <h3>Команди турніру</h3>
+        <form id="teams-by-tournament-form">
+            <label>ID турніру
+                <input name="tournamentId" type="number" min="1" required>
+            </label>
+            <button type="submit">Показати команди</button>
+        </form>
+        <h3>Турніри команди</h3>
+        <form id="tournaments-by-team-form">
+            <label>ID команди
+                <input name="teamId" type="number" min="1" required>
+            </label>
+            <button type="submit">Показати турніри</button>
+        </form>
+        <pre id="participation-output" class="output"></pre>
+    </section>
+</main>
+<script>
+const displayResult = (targetId, data) => {
+    const output = document.getElementById(targetId);
+    if (!output) {
+        return;
+    }
+    output.classList.remove('error');
+    if (data === null || data === undefined || data === '') {
+        output.textContent = 'Операція виконана успішно.';
+    } else if (typeof data === 'string') {
+        output.textContent = data;
+    } else {
+        output.textContent = JSON.stringify(data, null, 2);
+    }
+};
+
+const displayError = (targetId, error) => {
+    const output = document.getElementById(targetId);
+    if (!output) {
+        return;
+    }
+    output.textContent = `Помилка: ${error.message ?? error}`;
+    output.classList.add('error');
+};
+
+const apiRequest = async (method, url, body) => {
+    const options = {
+        method,
+        credentials: 'include'
+    };
+    if (body !== undefined) {
+        options.headers = {
+            'Content-Type': 'application/json'
+        };
+        options.body = JSON.stringify(body);
+    }
+    const response = await fetch(url, options);
+    const contentType = response.headers.get('Content-Type') || '';
+    let payload;
+    if (contentType.includes('application/json')) {
+        payload = await response.json();
+    } else {
+        payload = await response.text();
+    }
+    if (!response.ok) {
+        throw new Error(typeof payload === 'string' && payload ? payload : response.statusText);
+    }
+    if (payload === '' || payload === null) {
+        return 'Операція виконана успішно.';
+    }
+    return payload;
+};
+
+const setupForm = (formId, { method, url, output, bodyMapper, onSuccess }) => {
+    const form = document.getElementById(formId);
+    if (!form) {
+        return;
+    }
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const rawData = Object.fromEntries(new FormData(form).entries());
+        const targetUrl = typeof url === 'function' ? url(rawData) : url;
+        const body = bodyMapper ? bodyMapper(rawData) : rawData;
+        try {
+            const result = await apiRequest(method, targetUrl, body);
+            displayResult(output, result);
+            if (onSuccess) {
+                onSuccess(result, rawData);
+            }
+            if (method !== 'GET') {
+                form.reset();
+            }
+        } catch (error) {
+            displayError(output, error);
+        }
+    });
+};
+
+// Аутентифікація
+setupForm('register-form', {
+    method: 'POST',
+    url: '/api/auth/register',
+    output: 'auth-output',
+    bodyMapper: data => ({
+        username: data.username,
+        password: data.password
+    })
+});
+
+setupForm('login-form', {
+    method: 'POST',
+    url: '/api/auth/login',
+    output: 'auth-output',
+    bodyMapper: data => ({
+        username: data.username,
+        password: data.password
+    })
+});
+
+document.getElementById('logout-btn').addEventListener('click', async () => {
+    try {
+        const result = await apiRequest('POST', '/api/auth/logout');
+        displayResult('auth-output', result);
+    } catch (error) {
+        displayError('auth-output', error);
+    }
+});
+
+// WhoAmI helper
+document.getElementById('whoami-btn').addEventListener('click', async () => {
+    try {
+        const result = await apiRequest('GET', '/api/tournaments');
+        displayResult('auth-output', Array.isArray(result) ? `Авторизація дійсна. Доступно турнірів: ${result.length}` : 'Авторизація дійсна.');
+    } catch (error) {
+        displayError('auth-output', error);
+    }
+});
+
+// Турніри
+setupForm('create-tournament-form', {
+    method: 'POST',
+    url: '/api/tournaments',
+    output: 'tournament-output',
+    bodyMapper: data => ({
+        name: data.name,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        location: data.location
+    })
+});
+
+document.getElementById('get-tournaments-btn').addEventListener('click', async () => {
+    try {
+        const result = await apiRequest('GET', '/api/tournaments');
+        displayResult('tournament-output', result);
+    } catch (error) {
+        displayError('tournament-output', error);
+    }
+});
+
+document.getElementById('get-winners-btn').addEventListener('click', async () => {
+    try {
+        const result = await apiRequest('GET', '/api/tournaments/winners');
+        displayResult('tournament-output', result);
+    } catch (error) {
+        displayError('tournament-output', error);
+    }
+});
+
+setupForm('update-tournament-form', {
+    method: 'PUT',
+    url: data => `/api/tournaments/${data.id}`,
+    output: 'tournament-output',
+    bodyMapper: data => ({
+        name: data.name,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        location: data.location
+    })
+});
+
+setupForm('delete-tournament-form', {
+    method: 'DELETE',
+    url: data => `/api/tournaments/${data.id}`,
+    output: 'tournament-output',
+    bodyMapper: () => undefined
+});
+
+setupForm('standings-form', {
+    method: 'GET',
+    url: data => `/api/tournaments/${data.id}/standings`,
+    output: 'tournament-output',
+    bodyMapper: () => undefined
+});
+
+// Команди
+setupForm('create-team-form', {
+    method: 'POST',
+    url: '/api/teams',
+    output: 'team-output',
+    bodyMapper: data => ({
+        name: data.name,
+        city: data.city
+    })
+});
+
+document.getElementById('get-teams-btn').addEventListener('click', async () => {
+    try {
+        const result = await apiRequest('GET', '/api/teams');
+        displayResult('team-output', result);
+    } catch (error) {
+        displayError('team-output', error);
+    }
+});
+
+setupForm('update-team-form', {
+    method: 'PUT',
+    url: data => `/api/teams/${data.id}`,
+    output: 'team-output',
+    bodyMapper: data => ({
+        name: data.name,
+        city: data.city
+    })
+});
+
+setupForm('delete-team-form', {
+    method: 'DELETE',
+    url: data => `/api/teams/${data.id}`,
+    output: 'team-output',
+    bodyMapper: () => undefined
+});
+
+setupForm('team-matches-form', {
+    method: 'GET',
+    url: data => `/api/teams/${data.teamId}/matches`,
+    output: 'team-output',
+    bodyMapper: () => undefined
+});
+
+// Гравці
+setupForm('create-player-form', {
+    method: 'POST',
+    url: '/api/players',
+    output: 'player-output',
+    bodyMapper: data => ({
+        name: data.name,
+        birthDate: data.birthDate,
+        position: data.position,
+        teamId: Number(data.teamId)
+    })
+});
+
+setupForm('players-by-team-form', {
+    method: 'GET',
+    url: data => `/api/players/team/${data.teamId}`,
+    output: 'player-output',
+    bodyMapper: () => undefined
+});
+
+setupForm('update-player-form', {
+    method: 'PUT',
+    url: data => `/api/players/${data.id}`,
+    output: 'player-output',
+    bodyMapper: data => ({
+        name: data.name,
+        birthDate: data.birthDate,
+        position: data.position,
+        teamId: Number(data.teamId)
+    })
+});
+
+setupForm('delete-player-form', {
+    method: 'DELETE',
+    url: data => `/api/players/${data.id}`,
+    output: 'player-output',
+    bodyMapper: () => undefined
+});
+
+setupForm('player-stats-form', {
+    method: 'GET',
+    url: data => `/api/players/statistics/${data.teamId}`,
+    output: 'player-output',
+    bodyMapper: () => undefined
+});
+
+setupForm('average-age-form', {
+    method: 'GET',
+    url: data => `/api/players/average-age/${data.teamId}`,
+    output: 'player-output',
+    bodyMapper: () => undefined
+});
+
+// Матчі
+setupForm('create-match-form', {
+    method: 'POST',
+    url: '/api/matches',
+    output: 'match-output',
+    bodyMapper: data => ({
+        tournamentId: Number(data.tournamentId),
+        teamAId: Number(data.teamAId),
+        teamBId: Number(data.teamBId),
+        date: data.date,
+        scoreA: Number(data.scoreA),
+        scoreB: Number(data.scoreB)
+    })
+});
+
+setupForm('matches-by-tournament-form', {
+    method: 'GET',
+    url: data => `/api/matches/tournament/${data.tournamentId}`,
+    output: 'match-output',
+    bodyMapper: () => undefined
+});
+
+setupForm('update-match-form', {
+    method: 'PUT',
+    url: data => `/api/matches/${data.id}`,
+    output: 'match-output',
+    bodyMapper: data => ({
+        tournamentId: Number(data.tournamentId),
+        teamAId: Number(data.teamAId),
+        teamBId: Number(data.teamBId),
+        date: data.date,
+        scoreA: Number(data.scoreA),
+        scoreB: Number(data.scoreB)
+    })
+});
+
+setupForm('delete-match-form', {
+    method: 'DELETE',
+    url: data => `/api/matches/${data.id}`,
+    output: 'match-output',
+    bodyMapper: () => undefined
+});
+
+setupForm('schedule-form', {
+    method: 'GET',
+    url: data => `/api/matches/tournament/${data.tournamentId}/schedule`,
+    output: 'match-output',
+    bodyMapper: () => undefined
+});
+
+// Участь
+setupForm('create-participation-form', {
+    method: 'POST',
+    url: '/api/participations',
+    output: 'participation-output',
+    bodyMapper: data => ({
+        teamId: Number(data.teamId),
+        tournamentId: Number(data.tournamentId)
+    })
+});
+
+setupForm('teams-by-tournament-form', {
+    method: 'GET',
+    url: data => `/api/participations/tournament/${data.tournamentId}`,
+    output: 'participation-output',
+    bodyMapper: () => undefined
+});
+
+setupForm('tournaments-by-team-form', {
+    method: 'GET',
+    url: data => `/api/participations/team/${data.teamId}`,
+    output: 'participation-output',
+    bodyMapper: () => undefined
+});
+</script>
+</body>
+</html>
